@@ -166,15 +166,48 @@ function updateDisplay() {
 
 async function requestWakeLock() {
     try {
-        if ("wakeLock" in navigator &&
-            matchActive() &&
-            document.visibilityState === "visible") {
+        async function requestWakeLock() {
+    let indicator = document.getElementById("wake-lock-status");
 
-            if (!wakeLock || wakeLock.released) {
-                wakeLock =
-                    await navigator.wakeLock.request("screen");
-            }
+    if (!indicator) {
+        indicator = document.createElement("p");
+        indicator.id = "wake-lock-status";
+        indicator.style.fontSize = "14px";
+        indicator.style.fontWeight = "bold";
+        document.querySelector("footer").appendChild(indicator);
+    }
+
+    if (!("wakeLock" in navigator)) {
+        indicator.textContent = "⚪ Screen wake lock unsupported";
+        return;
+    }
+
+    if (!matchActive()) {
+        indicator.textContent = "⚪ Waiting for match to start";
+        return;
+    }
+
+    if (document.visibilityState !== "visible") {
+        return;
+    }
+
+    try {
+        if (!wakeLock || wakeLock.released) {
+            wakeLock = await navigator.wakeLock.request("screen");
+
+            wakeLock.addEventListener("release", () => {
+                indicator.textContent = "🟠 Screen wake lock released";
+            });
         }
+
+        indicator.textContent = "🟢 Screen wake lock active";
+
+    } catch (error) {
+        indicator.textContent =
+            "🔴 Wake lock failed: " +
+            error.name + " - " + error.message;
+    }
+}
     } catch (error) {
         console.log("Screen wake lock unavailable.");
     }
