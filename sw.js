@@ -1,11 +1,13 @@
-const CACHE_NAME = "ProMatchClicker-v0.1.0";
+const CACHE_NAME = "ProMatchClicker-v0.1.1";
 
 const APP_FILES = [
     "./",
     "./index.html",
     "./style.css",
     "./app.js",
-    "./manifest.json"
+    "./manifest.json",
+    "./icon-192.png",
+    "./icon-512.png"
 ];
 
 // Install and cache essential app files
