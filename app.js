@@ -1,0 +1,386 @@
+const STORAGE_KEY = "ProMatchClicker_v1";
+const MATCH_DURATION = 5 * 60 * 60 * 1000;
+
+const $ = id => document.getElementById(id);
+
+function newMatch() {
+    return {
+        startTime: null,
+        endTime: null,
+        duration: MATCH_DURATION,
+        carpAverage: 2,
+        silverAverage: 0.1,
+        carp: [],
+        silver: []
+    };
+}
+
+let state = newMatch();
+let wakeLock = null;
+
+function loadState() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+            state = JSON.parse(saved);
+        }
+    } catch (error) {
+        alert("Unable to load saved match data.");
+    }
+}
+
+function saveState() {
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(state)
+        );
+    } catch (error) {
+        alert("Warning: Match data could not be saved.");
+    }
+}
+
+function formatWeight(weight) {
+    const ounces = Math.round(weight * 16);
+    const pounds = Math.floor(ounces / 16);
+    const remaining = ounces % 16;
+
+    return `${pounds} lb ${remaining} oz`;
+}
+
+function formatTime(milliseconds) {
+    const seconds = Math.max(
+        0,
+        Math.floor(milliseconds / 1000)
+    );
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remaining = seconds % 60;
+
+    return [hours, minutes, remaining]
+        .map(value => String(value).padStart(2, "0"))
+        .join(":");
+}
+
+function matchActive() {
+    return state.startTime !== null &&
+           state.endTime === null;
+}
+
+function referenceTime() {
+    return state.endTime ?? Date.now();
+}
+
+function sinceLast(catches) {
+    if (catches.length === 0) return "--:--";
+
+    return formatTime(
+        referenceTime() - catches[catches.length - 1]
+    );
+}
+
+function averageInterval(catches) {
+    if (catches.length < 2) return "--:--";
+
+    return formatTime(
+        (catches[catches.length - 1] - catches[0]) /
+        (catches.length - 1)
+    );
+}
+
+function updateDisplay() {
+    const carpCount = state.carp.length;
+    const silverCount = state.silver.length;
+
+    const carpWeight = carpCount * state.carpAverage;
+    const silverWeight = silverCount * state.silverAverage;
+
+    $("carp-count").textContent = carpCount;
+    $("silver-count").textContent = silverCount;
+
+    $("carp-weight").textContent =
+        formatWeight(carpWeight);
+
+    $("silver-weight").textContent =
+        formatWeight(silverWeight);
+
+    $("combined-weight").textContent =
+        formatWeight(carpWeight + silverWeight);
+
+    $("total-fish").textContent =
+        `${carpCount + silverCount} Fish`;
+
+    $("carp-last").textContent =
+        sinceLast(state.carp);
+
+    $("silver-last").textContent =
+        sinceLast(state.silver);
+
+    $("carp-interval").textContent =
+        averageInterval(state.carp);
+
+    $("silver-interval").textContent =
+        averageInterval(state.silver);
+
+    let remaining = state.duration;
+
+    if (state.startTime !== null) {
+        remaining =
+            state.duration -
+            (referenceTime() - state.startTime);
+    }
+
+    $("timer").textContent = formatTime(remaining);
+
+    $("start-match").textContent =
+        matchActive() ? "Match Running" : "Start Match";
+
+    $("start-match").disabled = matchActive();
+
+    $("add-carp").disabled = !matchActive();
+    $("add-silver").disabled = !matchActive();
+
+    $("undo-carp").disabled =
+        !matchActive() || carpCount === 0;
+
+    $("undo-silver").disabled =
+        !matchActive() || silverCount === 0;
+
+    $("end-match").disabled = !matchActive();
+
+    if (matchActive()) {
+        $("app-status").textContent =
+            remaining <= 0
+                ? "Match time reached — end match manually"
+                : "Match active — data saved locally";
+    } else if (state.endTime !== null) {
+        $("app-status").textContent =
+            "Match completed — export your results";
+    } else {
+        $("app-status").textContent =
+            "Ready to start match";
+    }
+}
+
+async function requestWakeLock() {
+    try {
+        if ("wakeLock" in navigator &&
+            matchActive() &&
+            document.visibilityState === "visible") {
+
+            if (!wakeLock || wakeLock.released) {
+                wakeLock =
+                    await navigator.wakeLock.request("screen");
+            }
+        }
+    } catch (error) {
+        console.log("Screen wake lock unavailable.");
+    }
+}
+
+async function releaseWakeLock() {
+    if (wakeLock) {
+        try {
+            await wakeLock.release();
+        } catch (error) {
+            console.log(error);
+        }
+
+        wakeLock = null;
+    }
+}
+
+function startMatch() {
+    if (matchActive()) return;
+
+    if (state.startTime !== null) {
+        const confirmed = confirm(
+            "Starting a new match will replace the previous match. " +
+            "Have you exported your results?"
+        );
+
+        if (!confirmed) return;
+    }
+
+    const carpAverage = state.carpAverage;
+    const silverAverage = state.silverAverage;
+
+    state = newMatch();
+
+    state.carpAverage = carpAverage;
+    state.silverAverage = silverAverage;
+    state.startTime = Date.now();
+
+    saveState();
+    updateDisplay();
+    requestWakeLock();
+}
+
+function addCatch(category) {
+    if (!matchActive()) return;
+
+    state[category].push(Date.now());
+
+    saveState();
+    updateDisplay();
+}
+
+function undoCatch(category) {
+    if (!matchActive()) return;
+
+    state[category].pop();
+
+    saveState();
+    updateDisplay();
+}
+
+function endMatch() {
+    if (!matchActive()) return;
+
+    if (!confirm("Are you sure you want to end the match?")) {
+        return;
+    }
+
+    state.endTime = Date.now();
+
+    saveState();
+    updateDisplay();
+    releaseWakeLock();
+}
+
+function exportCSV() {
+    if (state.startTime === null) {
+        alert("No match data to export.");
+        return;
+    }
+
+    const catches = [
+        ...state.carp.map(time => ({
+            time,
+            category: "Carp/F1",
+            weight: state.carpAverage
+        })),
+        ...state.silver.map(time => ({
+            time,
+            category: "Silver",
+            weight: state.silverAverage
+        }))
+    ].sort((a, b) => a.time - b.time);
+
+    const rows = [
+        [
+            "Match_Start",
+            "Match_End",
+            "Catch_Number",
+            "Catch_Timestamp",
+            "Category",
+            "Estimated_Weight_lb",
+            "Elapsed_Seconds"
+        ].join(",")
+    ];
+
+    catches.forEach((fish, index) => {
+        rows.push([
+            new Date(state.startTime).toISOString(),
+            state.endTime
+                ? new Date(state.endTime).toISOString()
+                : "",
+            index + 1,
+            new Date(fish.time).toISOString(),
+            fish.category,
+            fish.weight,
+            Math.floor(
+                (fish.time - state.startTime) / 1000
+            )
+        ].join(","));
+    });
+
+    const blob = new Blob(
+        [rows.join("\r\n")],
+        { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "ProMatchClicker_" +
+        new Date(state.startTime)
+            .toISOString()
+            .replace(/[:.]/g, "-") +
+        ".csv";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function updateAverage(category, input) {
+    const value = input.valueAsNumber;
+
+    if (Number.isFinite(value) && value >= 0) {
+        state[category + "Average"] = value;
+        saveState();
+        updateDisplay();
+    }
+}
+
+loadState();
+
+$("carp-average").value = state.carpAverage;
+$("silver-average").value = state.silverAverage;
+
+$("start-match").addEventListener("click", startMatch);
+
+$("add-carp").addEventListener("click", () => {
+    addCatch("carp");
+});
+
+$("add-silver").addEventListener("click", () => {
+    addCatch("silver");
+});
+
+$("undo-carp").addEventListener("click", () => {
+    undoCatch("carp");
+});
+
+$("undo-silver").addEventListener("click", () => {
+    undoCatch("silver");
+});
+
+$("carp-average").addEventListener("input", event => {
+    updateAverage("carp", event.target);
+});
+
+$("silver-average").addEventListener("input", event => {
+    updateAverage("silver", event.target);
+});
+
+$("end-match").addEventListener("click", endMatch);
+$("export-match").addEventListener("click", exportCSV);
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+        updateDisplay();
+        requestWakeLock();
+    }
+});
+
+updateDisplay();
+requestWakeLock();
+
+setInterval(updateDisplay, 1000);
+
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js")
+        .catch(error => {
+            console.log("Offline setup pending.", error);
+        });
+}
