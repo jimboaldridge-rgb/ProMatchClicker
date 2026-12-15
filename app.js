@@ -404,7 +404,33 @@ updateDisplay();
 requestWakeLock();
 
 setInterval(updateDisplay, 1000);
+// Automatically retry the screen wake lock
+setInterval(() => {
+    if (
+        matchActive() &&
+        document.visibilityState === "visible" &&
+        (!wakeLock || wakeLock.released)
+    ) {
+        requestWakeLock();
+    }
+}, 5000);
 
+// Restore wake lock following user interaction
+document.addEventListener("click", () => {
+    if (
+        matchActive() &&
+        (!wakeLock || wakeLock.released)
+    ) {
+        requestWakeLock();
+    }
+});
+
+// Retry when the app regains focus
+window.addEventListener("focus", () => {
+    if (matchActive()) {
+        requestWakeLock();
+    }
+});
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js")
         .catch(error => {
