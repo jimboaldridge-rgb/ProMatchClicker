@@ -417,3 +417,51 @@ footer {
 footer p {
     margin: 4px;
 }
+/* NEXT FISH WEIGHT CONTROLS */
+
+.next-weight-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    margin: 12px 0 6px;
+}
+
+.weight-adjuster {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 4px;
+}
+
+.weight-minus,
+.weight-plus {
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    font-size: 25px;
+    font-weight: 800;
+    background: #405467;
+}
+
+.next-fish-weight {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: clamp(11px, 3.5vw, 16px);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#carp-section .weight-plus {
+    background: var(--carp);
+}
+
+#silver-section .weight-plus {
+    background: var(--silver);
+}
