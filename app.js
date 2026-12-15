@@ -165,8 +165,6 @@ function updateDisplay() {
 }
 
 async function requestWakeLock() {
-    try {
-        async function requestWakeLock() {
     let indicator = document.getElementById("wake-lock-status");
 
     if (!indicator) {
@@ -206,10 +204,6 @@ async function requestWakeLock() {
         indicator.textContent =
             "🔴 Wake lock failed: " +
             error.name + " - " + error.message;
-    }
-}
-    } catch (error) {
-        console.log("Screen wake lock unavailable.");
     }
 }
 
