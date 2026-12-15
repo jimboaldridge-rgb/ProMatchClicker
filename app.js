@@ -112,13 +112,20 @@ function averageInterval(catches) {
         (catches.length - 1)
     );
 }
+function totalWeight(catches) {
+    const totalOunces = catches.reduce(
+        (total, fish) => total + fish.weightOz,
+        0
+    );
 
+    return totalOunces / 16;
+}
 function updateDisplay() {
     const carpCount = state.carp.length;
     const silverCount = state.silver.length;
 
-    const carpWeight = carpCount * state.carpAverage;
-    const silverWeight = silverCount * state.silverAverage;
+    const carpWeight = totalWeight(state.carp);
+const silverWeight = totalWeight(state.silver);
 
     $("carp-count").textContent = carpCount;
     $("silver-count").textContent = silverCount;
