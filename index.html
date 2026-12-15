@@ -11,93 +11,206 @@
           content="black-translucent">
 
     <title>ProMatchClicker</title>
+
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="manifest" href="manifest.json">
-    
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>ProMatchClicker</h1>
-        <p>Match Fishing Performance Tracker</p>
-    </header>
-
     <main>
 
+        <!-- MATCH HEADER -->
+
         <section id="match-timer">
-            <h2>Match Time Remaining</h2>
-            <div id="timer">05:00:00</div>
+
+            <div class="match-header">
+
+                <div class="environment-readings">
+                    <div id="pressure-reading">P -- hPa</div>
+                    <div id="air-reading">A -- °C</div>
+                    <div id="water-reading">W -- °C</div>
+                </div>
+
+                <div class="countdown-container">
+                    <h2>TIME REMAINING</h2>
+                    <div id="timer">05:00:00</div>
+                    <div id="wind-reading">Wind --</div>
+                </div>
+
+                <div class="header-controls">
+                    <button id="settings-button"
+                            aria-label="Settings"
+                            disabled>⚙</button>
+
+                    <div id="connection-indicator">--</div>
+                    <div id="lock-indicator">🔒</div>
+                </div>
+
+            </div>
+
             <button id="start-match">Start Match</button>
+
         </section>
 
+        <!-- COMBINED WEIGHT -->
+
         <section id="total-weight">
-            <h2>Total Estimated Weight</h2>
+            <h2>TOTAL ESTIMATED WEIGHT</h2>
             <div id="combined-weight">0 lb 0 oz</div>
             <div id="total-fish">0 Fish</div>
         </section>
 
-        <section id="carp-section">
-            <h2>Carp / F1s</h2>
+        <!-- FISH COUNTERS -->
 
-            <div id="carp-count">0</div>
+        <div class="fish-panels">
 
-            <button id="add-carp">+ CARP</button>
-            <button id="undo-carp">Undo</button>
+            <!-- CARP PANEL -->
 
-            <label for="carp-average">Average Weight (lb)</label>
-            <input id="carp-average" type="number"
-                   min="0" step="0.1" value="2">
+            <section id="carp-section">
 
-            <p>Estimated Weight:
-                <span id="carp-weight">0 lb 0 oz</span>
-            </p>
+                <h2>CARP / F1s</h2>
 
-            <p>Since Last Catch:
+                <div id="carp-count">0</div>
+
+                <button id="add-carp">+1</button>
+
+                <button id="carp-net"
+                        class="net-button"
+                        disabled>
+                    NET --
+                </button>
+
+                <label for="carp-average">
+                    Average Weight (lb)
+                </label>
+
+                <input id="carp-average"
+                       type="number"
+                       min="0"
+                       step="0.1"
+                       value="2">
+
+                <p class="category-weight-label">
+                    TOTAL WEIGHT
+                </p>
+
+                <div id="carp-weight">0 lb 0 oz</div>
+
+                <button id="undo-carp">Undo</button>
+
+            </section>
+
+            <!-- SILVERFISH PANEL -->
+
+            <section id="silver-section">
+
+                <h2>SILVERFISH</h2>
+
+                <div id="silver-count">0</div>
+
+                <button id="add-silver">+1</button>
+
+                <button id="silver-net"
+                        class="net-button"
+                        disabled>
+                    NET --
+                </button>
+
+                <label for="silver-average">
+                    Average Weight (lb)
+                </label>
+
+                <input id="silver-average"
+                       type="number"
+                       min="0"
+                       step="0.1"
+                       value="0.1">
+
+                <p class="category-weight-label">
+                    TOTAL WEIGHT
+                </p>
+
+                <div id="silver-weight">0 lb 0 oz</div>
+
+                <button id="undo-silver">Undo</button>
+
+            </section>
+
+        </div>
+
+        <!-- ADDITIONAL EVENTS -->
+
+        <div class="event-panels">
+
+            <button id="lost-fish-button" disabled>
+                LOST FISH
+                <span id="lost-fish-count">0</span>
+            </button>
+
+            <button id="missed-bite-button" disabled>
+                MISSED BITE
+                <span id="missed-bite-count">0</span>
+            </button>
+
+        </div>
+
+        <!-- HOOKBAIT -->
+
+        <section id="hookbait-section">
+
+            <h2>CURRENT HOOKBAIT</h2>
+
+            <button id="hookbait-button" disabled>
+                Not Selected
+            </button>
+
+        </section>
+
+        <!-- MATCH STATISTICS -->
+
+        <section id="match-statistics">
+
+            <h2>MATCH STATISTICS</h2>
+
+            <div class="statistics-grid">
+
+                <div></div>
+                <strong>Carp / F1s</strong>
+                <strong>Silvers</strong>
+
+                <span>Since last fish</span>
                 <span id="carp-last">--:--</span>
-            </p>
-
-            <p>Average Catch Interval:
-                <span id="carp-interval">--:--</span>
-            </p>
-        </section>
-
-        <section id="silver-section">
-            <h2>Silver Fish</h2>
-
-            <div id="silver-count">0</div>
-
-            <button id="add-silver">+ SILVER</button>
-            <button id="undo-silver">Undo</button>
-
-            <label for="silver-average">Average Weight (lb)</label>
-            <input id="silver-average" type="number"
-                   min="0" step="0.1" value="0.1">
-
-            <p>Estimated Weight:
-                <span id="silver-weight">0 lb 0 oz</span>
-            </p>
-
-            <p>Since Last Catch:
                 <span id="silver-last">--:--</span>
-            </p>
 
-            <p>Average Catch Interval:
+                <span>Average interval</span>
+                <span id="carp-interval">--:--</span>
                 <span id="silver-interval">--:--</span>
-            </p>
+
+            </div>
+
+            <div class="projection-panel">
+                <h2>PROJECTED FINAL WEIGHT</h2>
+                <div id="projected-weight">-- lb -- oz</div>
+            </div>
+
         </section>
+
+        <!-- MATCH CONTROLS -->
 
         <section id="match-controls">
+
             <button id="end-match">End Match</button>
             <button id="export-match">Export CSV</button>
+
         </section>
 
     </main>
 
     <footer>
-        <p>ProMatchClicker v0.1.0</p>
+        <p>ProMatchClicker v0.2.0</p>
         <p id="app-status">Initial setup</p>
     </footer>
 
