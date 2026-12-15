@@ -278,7 +278,14 @@ function startMatch() {
 function addCatch(category) {
     if (!matchActive()) return;
 
-    state[category].push(Date.now());
+    const weightOz = Math.round(
+        state[category + "Average"] * 16
+    );
+
+    state[category].push({
+        time: Date.now(),
+        weightOz: weightOz
+    });
 
     saveState();
     updateDisplay();
