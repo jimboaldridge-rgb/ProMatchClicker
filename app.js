@@ -491,7 +491,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 updateDisplay();
-requestWakeLock();
+
+if (matchActive()) {
+    showResumeMatch();
+} else {
+    requestWakeLock();
+}
 
 setInterval(updateDisplay, 1000);
 // Automatically retry the screen wake lock
