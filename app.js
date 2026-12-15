@@ -358,7 +358,97 @@ function updateAverage(category, input) {
         updateDisplay();
     }
 }
+function showResumeMatch() {
+    if (!matchActive()) return;
 
+    const fishCount = state.carp.length + state.silver.length;
+
+    const weight =
+        state.carp.length * state.carpAverage +
+        state.silver.length * state.silverAverage;
+
+    const overlay = document.createElement("div");
+
+    overlay.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.85);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    `;
+
+    overlay.innerHTML = `
+        <div style="
+            background: #1c2935;
+            border: 1px solid #405363;
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            color: white;
+        ">
+            <h2>🎣 Match in progress</h2>
+
+            <p>Your match has been recovered.</p>
+
+            <p>Time remaining</p>
+
+            <h1 id="resume-time" style="color:#ffd166;">
+                --:--:--
+            </h1>
+
+            <p>Carp / F1s: ${state.carp.length}</p>
+            <p>Silvers: ${state.silver.length}</p>
+            <p>Total fish: ${fishCount}</p>
+
+            <h2>${formatWeight(weight)}</h2>
+
+            <p>All match data retained.</p>
+
+            <button id="resume-match" style="
+                background: #218c4f;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 18px;
+                width: 100%;
+                font-size: 20px;
+                font-weight: bold;
+                cursor: pointer;
+            ">
+                ▶ RESUME MATCH
+            </button>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    function updateResumeTime() {
+        const remaining =
+            state.duration -
+            (Date.now() - state.startTime);
+
+        document.getElementById("resume-time")
+            .textContent = formatTime(remaining);
+    }
+
+    updateResumeTime();
+
+    const resumeTimer =
+        setInterval(updateResumeTime, 1000);
+
+    document.getElementById("resume-match")
+        .addEventListener("click", () => {
+            requestWakeLock();
+            clearInterval(resumeTimer);
+            overlay.remove();
+            updateDisplay();
+        });
+}
 loadState();
 
 $("carp-average").value = state.carpAverage;
