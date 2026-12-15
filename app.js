@@ -24,7 +24,28 @@ function loadState() {
 
         if (saved) {
             state = JSON.parse(saved);
+
+            // Convert legacy catches to individual fish records
+            ["carp", "silver"].forEach(category => {
+
+                const weightOz = Math.round(
+                    state[category + "Average"] * 16
+                );
+
+                state[category] = state[category].map(fish => {
+
+                    if (typeof fish === "number") {
+                        return {
+                            time: fish,
+                            weightOz: weightOz
+                        };
+                    }
+
+                    return fish;
+                });
+            });
         }
+
     } catch (error) {
         alert("Unable to load saved match data.");
     }
