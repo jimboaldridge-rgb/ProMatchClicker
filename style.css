@@ -409,7 +409,11 @@ footer {
     max-width: 500px;
     margin: auto;
 }
+/* Hide Start Match button during an active match */
 
+#start-match:disabled {
+    display: none;
+}
 footer p {
     margin: 4px;
 }
