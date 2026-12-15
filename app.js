@@ -321,17 +321,17 @@ function exportCSV() {
     }
 
     const catches = [
-        ...state.carp.map(time => ({
-            time,
-            category: "Carp/F1",
-            weight: state.carpAverage
-        })),
-        ...state.silver.map(time => ({
-            time,
-            category: "Silver",
-            weight: state.silverAverage
-        }))
-    ].sort((a, b) => a.time - b.time);
+    ...state.carp.map(fish => ({
+        time: fish.time,
+        category: "Carp/F1",
+        weight: fish.weightOz / 16
+    })),
+    ...state.silver.map(fish => ({
+        time: fish.time,
+        category: "Silver",
+        weight: fish.weightOz / 16
+    }))
+].sort((a, b) => a.time - b.time);
 
     const rows = [
         [
