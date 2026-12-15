@@ -98,7 +98,8 @@ function sinceLast(catches) {
     if (catches.length === 0) return "--:--";
 
     return formatTime(
-        referenceTime() - catches[catches.length - 1]
+        referenceTime() -
+        catches[catches.length - 1].time
     );
 }
 
@@ -106,7 +107,8 @@ function averageInterval(catches) {
     if (catches.length < 2) return "--:--";
 
     return formatTime(
-        (catches[catches.length - 1] - catches[0]) /
+        (catches[catches.length - 1].time -
+         catches[0].time) /
         (catches.length - 1)
     );
 }
