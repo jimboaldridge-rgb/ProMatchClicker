@@ -121,6 +121,11 @@ function totalWeight(catches) {
     return totalOunces / 16;
 }
 function updateDisplay() {
+        $("carp-average").textContent =
+        formatWeight(state.carpAverage);
+
+    $("silver-average").textContent =
+        formatWeight(state.silverAverage);
     const carpCount = state.carp.length;
     const silverCount = state.silver.length;
 
@@ -386,14 +391,22 @@ function exportCSV() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function updateAverage(category, input) {
-    const value = input.valueAsNumber;
+function adjustWeight(category, direction) {
+    const key = category + "Average";
 
-    if (Number.isFinite(value) && value >= 0) {
-        state[category + "Average"] = value;
-        saveState();
-        updateDisplay();
-    }
+    const stepOz = category === "carp" ? 4 : 1;
+
+    const currentOz = Math.round(state[key] * 16);
+
+    const newOz = Math.max(
+        stepOz,
+        currentOz + direction * stepOz
+    );
+
+    state[key] = newOz / 16;
+
+    saveState();
+    updateDisplay();
 }
 function showResumeMatch() {
     if (!matchActive()) return;
@@ -488,8 +501,7 @@ function showResumeMatch() {
 }
 loadState();
 
-$("carp-average").value = state.carpAverage;
-$("silver-average").value = state.silverAverage;
+
 
 $("start-match").addEventListener("click", startMatch);
 
@@ -509,12 +521,20 @@ $("undo-silver").addEventListener("click", () => {
     undoCatch("silver");
 });
 
-$("carp-average").addEventListener("input", event => {
-    updateAverage("carp", event.target);
+$("carp-weight-minus").addEventListener("click", () => {
+    adjustWeight("carp", -1);
 });
 
-$("silver-average").addEventListener("input", event => {
-    updateAverage("silver", event.target);
+$("carp-weight-plus").addEventListener("click", () => {
+    adjustWeight("carp", 1);
+});
+
+$("silver-weight-minus").addEventListener("click", () => {
+    adjustWeight("silver", -1);
+});
+
+$("silver-weight-plus").addEventListener("click", () => {
+    adjustWeight("silver", 1);
 });
 
 $("end-match").addEventListener("click", endMatch);
