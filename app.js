@@ -401,8 +401,8 @@ function showResumeMatch() {
     const fishCount = state.carp.length + state.silver.length;
 
     const weight =
-        state.carp.length * state.carpAverage +
-        state.silver.length * state.silverAverage;
+    totalWeight(state.carp) +
+    totalWeight(state.silver);
 
     const overlay = document.createElement("div");
 
