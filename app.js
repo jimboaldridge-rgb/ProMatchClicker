@@ -8,13 +8,17 @@ function newMatch() {
         startTime: null,
         endTime: null,
         duration: MATCH_DURATION,
+
         carpAverage: 2,
         silverAverage: 0.1,
+
+        carpNextWeight: null,
+        silverNextWeight: null,
+
         carp: [],
         silver: []
     };
 }
-
 let state = newMatch();
 let wakeLock = null;
 
