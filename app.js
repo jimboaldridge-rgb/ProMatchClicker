@@ -254,16 +254,62 @@ async function releaseWakeLock() {
     }
 }
 
-function startMatch() {
+async function startMatch() {
     if (matchActive()) return;
 
-    if (state.startTime !== null) {
-        const confirmed = confirm(
-            "Starting a new match will replace the previous match. " +
-            "Have you exported your results?"
-        );
+    if (state.startTime !== null &&
+        state.endTime !== null) {
 
-        if (!confirmed) return;
+        try {
+
+            if (!fishingDB) {
+                await openFishingDB();
+            }
+
+            const matchId =
+                new Date(state.startTime).toISOString();
+
+            const matches = await getAllMatchesFromDB();
+
+            const alreadySaved = matches.some(
+                match => match.matchId === matchId
+            );
+
+            if (!alreadySaved) {
+
+                const completedMatch = {
+                    ...state,
+                    matchId: matchId,
+                    archivedAt: Date.now(),
+                    dataVersion: 1
+                };
+
+                await saveMatchToDB(completedMatch);
+            }
+
+            await updateDatabaseStatus();
+
+        } catch (error) {
+
+            console.error("Match protection error:", error);
+
+            alert(
+                "Unable to archive the previous match. " +
+                "Your existing match has been retained. " +
+                "Please export your results and try again."
+            );
+
+            return;
+        }
+
+        if (matchActive()) return;
+
+        if (!confirm(
+            "Previous match saved to history. " +
+            "Start a new match?"
+        )) {
+            return;
+        }
     }
 
     const carpAverage = state.carpAverage;
