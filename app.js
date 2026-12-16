@@ -500,7 +500,13 @@ function showResumeMatch() {
         });
 }
 loadState();
-
+openFishingDB()
+    .then(() => {
+        console.log("ProMatchClicker database initialised");
+    })
+    .catch(error => {
+        console.error("Database initialisation failed:", error);
+    });
 
 
 $("start-match").addEventListener("click", startMatch);
