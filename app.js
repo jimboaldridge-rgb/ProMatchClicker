@@ -778,7 +778,7 @@ $("silver-weight-plus").addEventListener("click", () => {
 
 $("end-match").addEventListener("click", endMatch);
 $("export-match").addEventListener("click", exportCSV);
-
+$("export-all-matches").addEventListener("click", exportAllMatches);
 document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
         updateDisplay();
