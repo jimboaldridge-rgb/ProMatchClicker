@@ -353,14 +353,20 @@ async function startMatch() {
 function addCatch(category) {
     if (!matchActive()) return;
 
+    const averageKey = category + "Average";
+    const nextWeightKey = category + "NextWeight";
+
     const weightOz = Math.round(
-        state[category + "Average"] * 16
+        (state[nextWeightKey] ?? state[averageKey]) * 16
     );
 
     state[category].push({
         time: Date.now(),
         weightOz: weightOz
     });
+
+    // Reset next fish weight to the default average
+    state[nextWeightKey] = null;
 
     saveState();
     updateDisplay();
