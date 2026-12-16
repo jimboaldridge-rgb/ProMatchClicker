@@ -305,7 +305,7 @@ function undoCatch(category) {
     updateDisplay();
 }
 
-function endMatch() {
+async function endMatch() {
     if (!matchActive()) return;
 
     if (!confirm("Are you sure you want to end the match?")) {
@@ -317,6 +317,32 @@ function endMatch() {
     saveState();
     updateDisplay();
     releaseWakeLock();
+
+    const completedMatch = {
+        ...state,
+        matchId: new Date(state.startTime).toISOString(),
+        archivedAt: Date.now(),
+        dataVersion: 1
+    };
+
+    try {
+        if (!fishingDB) {
+            await openFishingDB();
+        }
+
+        await saveMatchToDB(completedMatch);
+
+        $("app-status").textContent =
+            "Match completed — saved to history";
+
+    } catch (error) {
+        console.error("Match archive failed:", error);
+
+        alert(
+            "Match saved locally, but history backup failed. " +
+            "Please export your results before starting a new match."
+        );
+    }
 }
 
 function exportCSV() {
