@@ -652,7 +652,19 @@ function lockAverageWeight(category) {
 
     saveState();
     updateDisplay();
+
+    // Show temporary lock confirmation
+    const element = $(category + "-average");
+
+    element.classList.add("weight-locked");
+
+    clearTimeout(element.lockTimer);
+
+    element.lockTimer = setTimeout(() => {
+        element.classList.remove("weight-locked");
+    }, 2000);
 }
+
 function setupWeightLongPress(category) {
     const element = $(category + "-average");
 
