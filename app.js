@@ -572,35 +572,36 @@ function showResumeMatch() {
         });
 }
 loadState();
+
+const recoveryMatch =
+    state.startTime !== null &&
+    state.endTime !== null
+        ? {
+            ...JSON.parse(JSON.stringify(state)),
+            matchId: new Date(state.startTime).toISOString(),
+            archivedAt: Date.now(),
+            dataVersion: 1
+        }
+        : null;
+
 openFishingDB()
     .then(async () => {
 
         console.log("ProMatchClicker database initialised");
 
-        if (state.startTime !== null &&
-            state.endTime !== null) {
-
-            const matchId =
-                new Date(state.startTime).toISOString();
+        if (recoveryMatch) {
 
             const matches = await getAllMatchesFromDB();
 
             const alreadySaved = matches.some(
-                match => match.matchId === matchId
+                match => match.matchId === recoveryMatch.matchId
             );
 
             if (!alreadySaved) {
 
-                const completedMatch = {
-                    ...state,
-                    matchId: matchId,
-                    archivedAt: Date.now(),
-                    dataVersion: 1
-                };
+                await saveMatchToDB(recoveryMatch);
 
-                await saveMatchToDB(completedMatch);
-
-                                console.log("Previous match recovered");
+                console.log("Previous match recovered");
             }
         }
 
@@ -608,19 +609,19 @@ openFishingDB()
 
     })
     .catch(error => {
+
         console.error("Database recovery failed:", error);
 
         const indicator = $("database-status");
 
         if (indicator) {
+
             indicator.textContent =
-                "🔴 Database unavailable";
+                "🔴 Database recovery failed";
 
             indicator.style.color = "#ef4444";
         }
     });
-
-
 $("start-match").addEventListener("click", startMatch);
 
 $("add-carp").addEventListener("click", () => {
