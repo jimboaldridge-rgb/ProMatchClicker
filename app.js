@@ -127,11 +127,25 @@ function totalWeight(catches) {
     return totalOunces / 16;
 }
 function updateDisplay() {
-        $("carp-average").textContent =
-        formatWeight(state.carpAverage);
+           $("carp-average").textContent =
+        formatWeight(
+            state.carpNextWeight ?? state.carpAverage
+        );
 
     $("silver-average").textContent =
-        formatWeight(state.silverAverage);
+        formatWeight(
+            state.silverNextWeight ?? state.silverAverage
+        );
+
+    $("carp-average").classList.toggle(
+        "temporary-weight",
+        state.carpNextWeight !== null
+    );
+
+    $("silver-average").classList.toggle(
+        "temporary-weight",
+        state.silverNextWeight !== null
+    );
     const carpCount = state.carp.length;
     const silverCount = state.silver.length;
 
