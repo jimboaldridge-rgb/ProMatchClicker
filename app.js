@@ -184,7 +184,11 @@ const silverWeight = totalWeight(state.silver);
         !matchActive() || silverCount === 0;
 
     $("end-match").disabled = !matchActive();
+$("export-match").disabled =
+    state.endTime === null;
 
+$("export-all-matches").disabled =
+    matchActive();
     if (matchActive()) {
         $("app-status").textContent =
             remaining <= 0
