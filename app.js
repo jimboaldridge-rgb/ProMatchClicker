@@ -331,7 +331,7 @@ async function endMatch() {
         }
 
         await saveMatchToDB(completedMatch);
-
+        await updateDatabaseStatus();
         $("app-status").textContent =
             "Match completed — saved to history";
 
@@ -554,12 +554,24 @@ openFishingDB()
 
                 await saveMatchToDB(completedMatch);
 
-                console.log("Previous match recovered");
+                                console.log("Previous match recovered");
             }
         }
+
+        await updateDatabaseStatus();
+
     })
     .catch(error => {
         console.error("Database recovery failed:", error);
+
+        const indicator = $("database-status");
+
+        if (indicator) {
+            indicator.textContent =
+                "🔴 Database unavailable";
+
+            indicator.style.color = "#ef4444";
+        }
     });
 
 
