@@ -608,18 +608,26 @@ async function exportAllMatches() {
     }
 }
 function adjustWeight(category, direction) {
-    const key = category + "Average";
+    const averageKey = category + "Average";
+    const nextWeightKey = category + "NextWeight";
 
     const stepOz = category === "carp" ? 4 : 1;
 
-    const currentOz = Math.round(state[key] * 16);
+    const averageOz = Math.round(
+        state[averageKey] * 16
+    );
+
+    const currentOz = Math.round(
+        (state[nextWeightKey] ?? state[averageKey]) * 16
+    );
 
     const newOz = Math.max(
         stepOz,
         currentOz + direction * stepOz
     );
 
-    state[key] = newOz / 16;
+    state[nextWeightKey] =
+        newOz === averageOz ? null : newOz / 16;
 
     saveState();
     updateDisplay();
