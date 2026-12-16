@@ -638,6 +638,21 @@ function adjustWeight(category, direction) {
     saveState();
     updateDisplay();
 }
+function lockAverageWeight(category) {
+    const averageKey = category + "Average";
+    const nextWeightKey = category + "NextWeight";
+
+    if (state[nextWeightKey] === null) return;
+
+    // Save the temporary weight as the new default
+    state[averageKey] = state[nextWeightKey];
+
+    // Clear the temporary adjustment
+    state[nextWeightKey] = null;
+
+    saveState();
+    updateDisplay();
+}
 function showResumeMatch() {
     if (!matchActive()) return;
 
