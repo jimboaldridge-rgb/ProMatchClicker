@@ -462,7 +462,127 @@ function exportCSV() {
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+async function exportAllMatches() {
 
+    if (matchActive()) {
+        alert("Please finish your current match before exporting.");
+        return;
+    }
+
+    try {
+
+        if (!fishingDB) {
+            await openFishingDB();
+        }
+
+        const matches = await getAllMatchesFromDB();
+
+        if (matches.length === 0) {
+            alert("No completed matches stored.");
+            return;
+        }
+
+        matches.sort((a, b) => a.startTime - b.startTime);
+
+        const rows = [[
+            "Match_ID",
+            "Match_Start",
+            "Match_End",
+            "Match_Duration_Seconds",
+            "Catch_Number",
+            "Catch_Timestamp",
+            "Category",
+            "Estimated_Weight_lb",
+            "Estimated_Weight_oz",
+            "Elapsed_Seconds",
+            "Match_Total_Fish",
+            "Match_Total_Weight_lb",
+            "Record_Type"
+        ].join(",")];
+
+        matches.forEach(match => {
+
+            const catches = [
+                ...match.carp.map(fish => ({
+                    ...fish,
+                    category: "Carp/F1"
+                })),
+                ...match.silver.map(fish => ({
+                    ...fish,
+                    category: "Silver"
+                }))
+            ].sort((a, b) => a.time - b.time);
+
+            const totalOz = catches.reduce(
+                (total, fish) => total + fish.weightOz,
+                0
+            );
+
+            const common = [
+                match.matchId,
+                new Date(match.startTime).toISOString(),
+                new Date(match.endTime).toISOString(),
+                Math.floor(
+                    (match.endTime - match.startTime) / 1000
+                )
+            ];
+
+            rows.push([
+                ...common,
+                "", "", "", "", "", "",
+                catches.length,
+                totalOz / 16,
+                "Match_Summary"
+            ].join(","));
+
+            catches.forEach((fish, index) => {
+
+                rows.push([
+                    ...common,
+                    index + 1,
+                    new Date(fish.time).toISOString(),
+                    fish.category,
+                    fish.weightOz / 16,
+                    fish.weightOz,
+                    Math.floor(
+                        (fish.time - match.startTime) / 1000
+                    ),
+                    catches.length,
+                    totalOz / 16,
+                    "Catch"
+                ].join(","));
+            });
+        });
+
+        const blob = new Blob(
+            [rows.join("\r\n")],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            "ProMatchClicker_All_Matches_" +
+            new Date().toISOString().replace(/[:.]/g, "-") +
+            ".csv";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    } catch (error) {
+
+        console.error("Cumulative export failed:", error);
+
+        alert("Unable to export match history. Please try again.");
+    }
+}
 function adjustWeight(category, direction) {
     const key = category + "Average";
 
