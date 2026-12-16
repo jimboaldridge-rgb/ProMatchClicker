@@ -494,3 +494,15 @@ footer p {
     touch-action: manipulation;
     cursor: pointer;
 }
+/* AVERAGE WEIGHT LOCK CONFIRMATION */
+
+.next-fish-weight.weight-locked:not(.temporary-weight) {
+    color: var(--green);
+    border-color: var(--green);
+}
+
+.next-fish-weight.weight-locked:not(.temporary-weight)::before {
+    content: "🔒";
+    font-size: 11px;
+    margin-right: 3px;
+}
