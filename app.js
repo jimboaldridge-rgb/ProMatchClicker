@@ -527,11 +527,39 @@ function showResumeMatch() {
 }
 loadState();
 openFishingDB()
-    .then(() => {
+    .then(async () => {
+
         console.log("ProMatchClicker database initialised");
+
+        if (state.startTime !== null &&
+            state.endTime !== null) {
+
+            const matchId =
+                new Date(state.startTime).toISOString();
+
+            const matches = await getAllMatchesFromDB();
+
+            const alreadySaved = matches.some(
+                match => match.matchId === matchId
+            );
+
+            if (!alreadySaved) {
+
+                const completedMatch = {
+                    ...state,
+                    matchId: matchId,
+                    archivedAt: Date.now(),
+                    dataVersion: 1
+                };
+
+                await saveMatchToDB(completedMatch);
+
+                console.log("Previous match recovered");
+            }
+        }
     })
     .catch(error => {
-        console.error("Database initialisation failed:", error);
+        console.error("Database recovery failed:", error);
     });
 
 
