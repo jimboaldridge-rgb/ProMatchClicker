@@ -50,3 +50,35 @@ function openFishingDB() {
         };
     });
 }
+async function updateDatabaseStatus() {
+
+    const indicator =
+        document.getElementById("database-status");
+
+    if (!indicator) return;
+
+    try {
+
+        const matches = await getAllMatchesFromDB();
+
+        const count = matches.length;
+
+        indicator.textContent =
+            "🟢 Database ready — " +
+            count +
+            (count === 1
+                ? " match stored"
+                : " matches stored");
+
+        indicator.style.color = "#4ade80";
+
+    } catch (error) {
+
+        indicator.textContent =
+            "🔴 Database unavailable";
+
+        indicator.style.color = "#ef4444";
+
+        console.error("Database status error:", error);
+    }
+}
