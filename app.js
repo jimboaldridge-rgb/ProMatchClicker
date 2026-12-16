@@ -28,7 +28,9 @@ function loadState() {
 
         if (saved) {
             state = JSON.parse(saved);
-
+            // Restore temporary weight fields for older saved matches
+            state.carpNextWeight = state.carpNextWeight ?? null;
+            state.silverNextWeight = state.silverNextWeight ?? null;
             // Convert legacy catches to individual fish records
             ["carp", "silver"].forEach(category => {
 
