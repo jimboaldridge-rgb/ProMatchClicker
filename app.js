@@ -871,7 +871,9 @@ $("silver-weight-minus").addEventListener("click", () => {
 $("silver-weight-plus").addEventListener("click", () => {
     adjustWeight("silver", 1);
 });
-
+// Activate long-press average weight locking
+setupWeightLongPress("carp");
+setupWeightLongPress("silver");
 $("end-match").addEventListener("click", endMatch);
 $("export-match").addEventListener("click", exportCSV);
 $("export-all-matches").addEventListener("click", exportAllMatches);
