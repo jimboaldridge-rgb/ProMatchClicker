@@ -653,6 +653,49 @@ function lockAverageWeight(category) {
     saveState();
     updateDisplay();
 }
+function setupWeightLongPress(category) {
+    const element = $(category + "-average");
+
+    let pressTimer = null;
+    let startX = 0;
+    let startY = 0;
+
+    function cancelPress() {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+    }
+
+    element.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0) return;
+
+        cancelPress();
+
+        startX = event.clientX;
+        startY = event.clientY;
+
+        pressTimer = setTimeout(() => {
+            pressTimer = null;
+            lockAverageWeight(category);
+        }, 1000);
+    });
+
+    element.addEventListener("pointermove", event => {
+        if (
+            Math.abs(event.clientX - startX) > 10 ||
+            Math.abs(event.clientY - startY) > 10
+        ) {
+            cancelPress();
+        }
+    });
+
+    element.addEventListener("pointerup", cancelPress);
+    element.addEventListener("pointerleave", cancelPress);
+    element.addEventListener("pointercancel", cancelPress);
+
+    element.addEventListener("contextmenu", event => {
+        event.preventDefault();
+    });
+}
 function showResumeMatch() {
     if (!matchActive()) return;
 
