@@ -4,6 +4,7 @@ const APP_FILES = [
     "./",
     "./index.html",
     "./style.css",
+    "./database.js",
     "./app.js",
     "./manifest.json",
     "./icon-192.png",
@@ -64,61 +65,3 @@ self.addEventListener("fetch", event => {
             })
     );
 });
-function saveMatchToDB(match) {
-    return new Promise((resolve, reject) => {
-
-        if (!fishingDB) {
-            reject(new Error("Database not ready"));
-            return;
-        }
-
-        const transaction = fishingDB.transaction(
-            "matches",
-            "readwrite"
-        );
-
-        const store = transaction.objectStore("matches");
-
-        transaction.oncomplete = () => {
-            console.log("Match saved:", match.matchId);
-            resolve(match.matchId);
-        };
-
-        transaction.onerror = () => {
-            reject(transaction.error);
-        };
-
-        transaction.onabort = () => {
-            reject(transaction.error);
-        };
-
-        store.put(match);
-    });
-}
-
-function getAllMatchesFromDB() {
-    return new Promise((resolve, reject) => {
-
-        if (!fishingDB) {
-            reject(new Error("Database not ready"));
-            return;
-        }
-
-        const transaction = fishingDB.transaction(
-            "matches",
-            "readonly"
-        );
-
-        const store = transaction.objectStore("matches");
-
-        const request = store.getAll();
-
-        request.onsuccess = () => {
-            resolve(request.result);
-        };
-
-        request.onerror = () => {
-            reject(request.error);
-        };
-    });
-}
