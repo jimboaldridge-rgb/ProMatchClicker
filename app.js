@@ -21,6 +21,24 @@ function newMatch() {
 }
 let state = newMatch();
 let wakeLock = null;
+let storageBusy = false;
+let archivePending = false;
+let localSaveFailed = false;
+
+function setStorageBusy(value) {
+    storageBusy = value;
+    updateDisplay();
+}
+
+async function ensureArchived() {
+    if (!fishingDB) await openFishingDB();
+    if (state.startTime === null || state.endTime === null) return;
+    const snapshot = { ...JSON.parse(JSON.stringify(state)), matchId: new Date(state.startTime).toISOString(), archivedAt: Date.now(), dataVersion: 1 };
+    const matches = await getAllMatchesFromDB();
+    if (!matches.some(match => match.matchId === snapshot.matchId)) await saveMatchToDB(snapshot);
+    archivePending = false;
+    await updateDatabaseStatus();
+}
 
 function loadState() {
     try {
@@ -63,8 +81,12 @@ function saveState() {
             STORAGE_KEY,
             JSON.stringify(state)
         );
+        localSaveFailed = false;
+        return true;
     } catch (error) {
-        alert("Warning: Match data could not be saved.");
+        localSaveFailed = true;
+        alert("Warning: Match data could not be saved locally. Keep the app open and retry.");
+        return false;
     }
 }
 
@@ -192,7 +214,7 @@ const silverWeight = totalWeight(state.silver);
     $("start-match").textContent =
         matchActive() ? "Match Running" : "Start Match";
 
-    $("start-match").disabled = matchActive();
+    $("start-match").disabled = matchActive() || storageBusy;
 
     $("add-carp").disabled = !matchActive();
     $("add-silver").disabled = !matchActive();
@@ -203,13 +225,19 @@ const silverWeight = totalWeight(state.silver);
     $("undo-silver").disabled =
         !matchActive() || silverCount === 0;
 
-    $("end-match").disabled = !matchActive();
+    $("end-match").disabled = !matchActive() || storageBusy;
 $("export-match").disabled =
-    state.endTime === null;
+    state.endTime === null || storageBusy;
 
 $("export-all-matches").disabled =
-    matchActive();
-    if (matchActive()) {
+    matchActive() || storageBusy;
+    if (storageBusy) {
+        $("app-status").textContent = "Saving / checking match history…";
+    } else if (localSaveFailed) {
+        $("app-status").textContent = "Warning — local save failed; keep app open";
+    } else if (archivePending) {
+        $("app-status").textContent = "History save pending — retry using Export All or Start Match";
+    } else if (matchActive()) {
         $("app-status").textContent =
             remaining <= 0
                 ? "Match time reached — end match manually"
@@ -279,75 +307,30 @@ async function releaseWakeLock() {
 }
 
 async function startMatch() {
-    if (matchActive()) return;
-
-    if (state.startTime !== null &&
-        state.endTime !== null) {
-
-        try {
-
-            if (!fishingDB) {
-                await openFishingDB();
-            }
-
-            const matchId =
-                new Date(state.startTime).toISOString();
-
-            const matches = await getAllMatchesFromDB();
-
-            const alreadySaved = matches.some(
-                match => match.matchId === matchId
-            );
-
-            if (!alreadySaved) {
-
-                const completedMatch = {
-                    ...state,
-                    matchId: matchId,
-                    archivedAt: Date.now(),
-                    dataVersion: 1
-                };
-
-                await saveMatchToDB(completedMatch);
-            }
-
-            await updateDatabaseStatus();
-
-        } catch (error) {
-
-            console.error("Match protection error:", error);
-
-            alert(
-                "Unable to archive the previous match. " +
-                "Your existing match has been retained. " +
-                "Please export your results and try again."
-            );
-
+    if (matchActive() || storageBusy) return;
+    setStorageBusy(true);
+    try {
+        if (state.endTime !== null) {
+            await ensureArchived();
+            if (!confirm("Previous match saved to history. Start a new match?")) return;
+        }
+        const previous = state;
+        state = newMatch();
+        state.carpAverage = previous.carpAverage;
+        state.silverAverage = previous.silverAverage;
+        state.startTime = Date.now();
+        if (!saveState()) {
+            state = previous;
             return;
         }
-
-        if (matchActive()) return;
-
-        if (!confirm(
-            "Previous match saved to history. " +
-            "Start a new match?"
-        )) {
-            return;
-        }
+        requestWakeLock();
+    } catch (error) {
+        archivePending = state.endTime !== null;
+        console.error("Match protection error:", error);
+        alert("Unable to archive previous match. Existing data retained; export the current match and retry.");
+    } finally {
+        setStorageBusy(false);
     }
-
-    const carpAverage = state.carpAverage;
-    const silverAverage = state.silverAverage;
-
-    state = newMatch();
-
-    state.carpAverage = carpAverage;
-    state.silverAverage = silverAverage;
-    state.startTime = Date.now();
-
-    saveState();
-    updateDisplay();
-    requestWakeLock();
 }
 
 function addCatch(category) {
@@ -382,46 +365,25 @@ function undoCatch(category) {
 }
 
 async function endMatch() {
-    if (!matchActive()) return;
-
-    if (!confirm("Are you sure you want to end the match?")) {
-        return;
-    }
-
+    if (!matchActive() || storageBusy) return;
+    if (!confirm("Are you sure you want to end the match?")) return;
+    setStorageBusy(true);
     state.endTime = Date.now();
-
+    archivePending = true;
     saveState();
-    updateDisplay();
     releaseWakeLock();
-
-    const completedMatch = {
-        ...state,
-        matchId: new Date(state.startTime).toISOString(),
-        archivedAt: Date.now(),
-        dataVersion: 1
-    };
-
     try {
-        if (!fishingDB) {
-            await openFishingDB();
-        }
-
-        await saveMatchToDB(completedMatch);
-        await updateDatabaseStatus();
-        $("app-status").textContent =
-            "Match completed — saved to history";
-
+        await ensureArchived();
     } catch (error) {
         console.error("Match archive failed:", error);
-
-        alert(
-            "Match saved locally, but history backup failed. " +
-            "Please export your results before starting a new match."
-        );
+        alert("History backup failed. Keep the app open if local saving also failed. Export the current match or retry Export All.");
+    } finally {
+        setStorageBusy(false);
     }
 }
 
 function exportCSV() {
+    if (storageBusy || matchActive()) return;
     if (state.startTime === null) {
         alert("No match data to export.");
         return;
@@ -493,18 +455,16 @@ function exportCSV() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function exportAllMatches() {
+    if (storageBusy) return;
 
     if (matchActive()) {
         alert("Please finish your current match before exporting.");
         return;
     }
 
+    setStorageBusy(true);
     try {
-
-        if (!fishingDB) {
-            await openFishingDB();
-        }
-
+        await ensureArchived();
         const matches = await getAllMatchesFromDB();
 
         if (matches.length === 0) {
@@ -611,9 +571,12 @@ async function exportAllMatches() {
         console.error("Cumulative export failed:", error);
 
         alert("Unable to export match history. Please try again.");
+    } finally {
+        setStorageBusy(false);
     }
 }
 function adjustWeight(category, direction) {
+    if (storageBusy) return;
     const averageKey = category + "Average";
     const nextWeightKey = category + "NextWeight";
 
@@ -639,6 +602,7 @@ function adjustWeight(category, direction) {
     updateDisplay();
 }
 function lockAverageWeight(category) {
+    if (storageBusy) return;
     const averageKey = category + "Average";
     const nextWeightKey = category + "NextWeight";
 
@@ -801,55 +765,19 @@ function showResumeMatch() {
 }
 loadState();
 
-const recoveryMatch =
-    state.startTime !== null &&
-    state.endTime !== null
-        ? {
-            ...JSON.parse(JSON.stringify(state)),
-            matchId: new Date(state.startTime).toISOString(),
-            archivedAt: Date.now(),
-            dataVersion: 1
-        }
-        : null;
-
-openFishingDB()
-    .then(async () => {
-
-        console.log("ProMatchClicker database initialised");
-
-        if (recoveryMatch) {
-
-            const matches = await getAllMatchesFromDB();
-
-            const alreadySaved = matches.some(
-                match => match.matchId === recoveryMatch.matchId
-            );
-
-            if (!alreadySaved) {
-
-                await saveMatchToDB(recoveryMatch);
-
-                console.log("Previous match recovered");
-            }
-        }
-
-        await updateDatabaseStatus();
-
-    })
+archivePending = state.startTime !== null && state.endTime !== null;
+setStorageBusy(true);
+ensureArchived()
+    .then(() => updateDatabaseStatus())
     .catch(error => {
-
         console.error("Database recovery failed:", error);
-
         const indicator = $("database-status");
-
         if (indicator) {
-
-            indicator.textContent =
-                "🔴 Database recovery failed";
-
+            indicator.textContent = "🔴 Database recovery failed";
             indicator.style.color = "#ef4444";
         }
-    });
+    })
+    .finally(() => setStorageBusy(false));
 $("start-match").addEventListener("click", startMatch);
 
 $("add-carp").addEventListener("click", () => {
