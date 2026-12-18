@@ -1,4 +1,4 @@
-const CACHE_NAME = "ProMatchClicker-v0.2.4";
+const CACHE_NAME = "ProMatchClicker-v0.2.4.1";
 
 const APP_FILES = [
     "./",
