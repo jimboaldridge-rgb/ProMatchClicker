@@ -20,6 +20,7 @@ function newMatch() {
     };
 }
 let state = newMatch();
+let preparedMatch = null;
 let wakeLock = null;
 let storageBusy = false;
 let archivePending = false;
@@ -264,7 +265,12 @@ const silverWeight = totalWeight(state.silver);
     $("undo-silver").disabled =
         !matchActive() || storageBusy || loadFailed || startupRecoveryPending || silverCount === 0;
 
-    $("end-match").disabled = !matchActive() || storageBusy || loadFailed || startupRecoveryPending;
+    $("end-match").disabled = storageBusy || loadFailed || startupRecoveryPending;
+    $("end-match").textContent = matchActive() ? "End Match" : preparedMatch ? "Start Match" : "Pre-Match Setup";
+    $("end-match").style.backgroundColor = matchActive() ? "#b52c32" : preparedMatch ? "#218c4e" : "#286eb5";
+    $("edit-setup").hidden = matchActive() || !preparedMatch;
+    $("edit-setup").disabled = storageBusy || loadFailed || startupRecoveryPending;
+    $("settings-button").disabled = storageBusy;
 $("export-match").disabled =
     state.endTime === null || storageBusy;
 
@@ -355,7 +361,7 @@ async function releaseWakeLock() {
 }
 
 async function startMatch() {
-    if (matchActive() || storageBusy || loadFailed || startupRecoveryPending) return;
+    if (!preparedMatch || matchActive() || storageBusy || loadFailed || startupRecoveryPending) return;
     setStorageBusy(true);
     try {
         if (state.endTime !== null) {
@@ -366,12 +372,21 @@ async function startMatch() {
         state = newMatch();
         state.carpAverage = previous.carpAverage;
         state.silverAverage = previous.silverAverage;
+        if (preparedMatch) {
+            state.duration = preparedMatch.duration;
+            state.carpAverage = preparedMatch.carpAverage;
+            state.silverAverage = preparedMatch.silverAverage;
+            state.matchSetup = {...preparedMatch};
+        }
         state.startTime = Date.now();
         if (!saveState()) {
             state = previous;
             return;
         }
+        preparedMatch = null;
         requestWakeLock();
+        const started = state.startTime;
+        setTimeout(() => { if (matchActive() && state.startTime === started) window.scrollTo({top:0,behavior:"smooth"}); }, 2000);
     } catch (error) {
         archivePending = state.endTime !== null;
         console.error("Match protection error:", error);
@@ -868,7 +883,27 @@ $("silver-weight-plus").addEventListener("click", () => {
 // Activate long-press average weight locking
 setupWeightLongPress("carp");
 setupWeightLongPress("silver");
-$("end-match").addEventListener("click", endMatch);
+function openSetup() {
+    if (matchActive() || storageBusy || loadFailed || startupRecoveryPending) return;
+    const p = preparedMatch || {type:"competition",venue:"",lake:"",peg:"",duration:MATCH_DURATION,carpAverage:state.carpAverage,silverAverage:state.silverAverage,clarity:null};
+    for (const key of ["type","venue","lake","peg"]) $("setup-"+key).value=p[key];
+    $("setup-duration").value=p.duration/3600000;
+    $("setup-carp").value=Math.max(1,Math.round(p.carpAverage*16));
+    $("setup-silver").value=Math.max(1,Math.round(p.silverAverage*16));
+    $("setup-clarity").value=p.clarity??"";
+    $("setup-dialog").showModal();
+}
+$("setup-form").addEventListener("submit",event=>{
+    event.preventDefault();
+    if (matchActive() || storageBusy || loadFailed || startupRecoveryPending) return;
+    preparedMatch={type:$("setup-type").value,venue:$("setup-venue").value.trim(),lake:$("setup-lake").value.trim(),peg:$("setup-peg").value.trim(),duration:Number($("setup-duration").value)*3600000,carpAverage:Number($("setup-carp").value)/16,silverAverage:Number($("setup-silver").value)/16,clarity:$("setup-clarity").value===""?null:Number($("setup-clarity").value)};
+    $("setup-dialog").close();updateDisplay();
+});
+$("cancel-setup").addEventListener("click",()=>$("setup-dialog").close());
+$("edit-setup").addEventListener("click",openSetup);
+$("settings-button").addEventListener("click",()=>$("settings-dialog").showModal());
+$("close-settings").addEventListener("click",()=>$("settings-dialog").close());
+$("end-match").addEventListener("click",()=>{if(matchActive())endMatch();else if(preparedMatch)startMatch();else openSetup();});
 $("export-match").addEventListener("click", exportCSV);
 $("export-all-matches").addEventListener("click", exportAllMatches);
 document.addEventListener("visibilitychange", () => {
