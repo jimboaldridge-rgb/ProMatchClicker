@@ -21,6 +21,28 @@ function newMatch() {
 }
 let state = newMatch();
 let preparedMatch = null;
+
+function validPreparedMatch(p) {
+    return p !== null && typeof p === "object" &&
+        ["competition","practice","test"].includes(p.type) &&
+        ["venue","lake","peg"].every(k => typeof p[k] === "string" && p[k].length <= (k === "peg" ? 30 : 120)) &&
+        Number.isInteger(p.duration) && p.duration >= 3600000 && p.duration <= 43200000 && p.duration % 1800000 === 0 &&
+        ["carpAverage","silverAverage"].every(k => Number.isFinite(p[k]) && Number.isInteger(p[k]*16) && p[k]*16 >= 1 && p[k]*16 <= 1600) &&
+        (p.clarity === null || Number.isInteger(p.clarity) && p.clarity >= 1 && p.clarity <= 10);
+}
+
+function savePreparedMatch(p) {
+    if (matchActive() || storageBusy || loadFailed || startupRecoveryPending || !validPreparedMatch(p)) return false;
+    const previous = preparedMatch;
+    preparedMatch = {...p};
+    if (!saveState()) {
+        preparedMatch = previous;
+        updateDisplay();
+        return false;
+    }
+    updateDisplay();
+    return true;
+}
 let wakeLock = null;
 let storageBusy = false;
 let archivePending = false;
@@ -48,7 +70,10 @@ function loadState() {
         const saved = localStorage.getItem(STORAGE_KEY);
 
         if (saved) {
-            state = JSON.parse(saved);
+            const {preparedMatch: draft = null, ...savedState} = JSON.parse(saved);
+            if (draft !== null && !validPreparedMatch(draft)) throw new Error("Invalid saved draft");
+            state = savedState;
+            preparedMatch = draft;
             // Restore temporary weight fields for older saved matches
             state.carpNextWeight = state.carpNextWeight ?? null;
             state.silverNextWeight = state.silverNextWeight ?? null;
@@ -75,6 +100,7 @@ function loadState() {
 
     } catch (error) {
         state = newMatch();
+        preparedMatch = null;
         loadFailed = true;
         alert("Unable to load saved match data. Existing storage will not be overwritten.");
     }
@@ -86,7 +112,7 @@ function saveState(notify = true) {
     try {
         localStorage.setItem(
             STORAGE_KEY,
-            JSON.stringify(state)
+            JSON.stringify({...state, preparedMatch})
         );
         localSaveFailed = false;
         return true;
@@ -269,6 +295,7 @@ const silverWeight = totalWeight(state.silver);
     $("end-match").textContent = matchActive() ? "End Match" : preparedMatch ? "Start Match" : "Pre-Match Setup";
     $("end-match").style.backgroundColor = matchActive() ? "#b52c32" : preparedMatch ? "#218c4e" : "#286eb5";
     $("edit-setup").hidden = matchActive() || !preparedMatch;
+    $("edit-setup").style.display = $("edit-setup").hidden ? "none" : "";
     $("edit-setup").disabled = storageBusy || loadFailed || startupRecoveryPending;
     $("settings-button").disabled = storageBusy;
 $("export-match").disabled =
@@ -369,6 +396,7 @@ async function startMatch() {
             if (!confirm("Previous match saved to history. Start a new match?")) return;
         }
         const previous = state;
+        const previousDraft = preparedMatch;
         state = newMatch();
         state.carpAverage = previous.carpAverage;
         state.silverAverage = previous.silverAverage;
@@ -379,11 +407,12 @@ async function startMatch() {
             state.matchSetup = {...preparedMatch};
         }
         state.startTime = Date.now();
+        preparedMatch = null;
         if (!saveState()) {
             state = previous;
+            preparedMatch = previousDraft;
             return;
         }
-        preparedMatch = null;
         requestWakeLock();
         const started = state.startTime;
         setTimeout(() => { if (matchActive() && state.startTime === started) window.scrollTo({top:0,behavior:"smooth"}); }, 2000);
@@ -896,8 +925,9 @@ function openSetup() {
 $("setup-form").addEventListener("submit",event=>{
     event.preventDefault();
     if (matchActive() || storageBusy || loadFailed || startupRecoveryPending) return;
-    preparedMatch={type:$("setup-type").value,venue:$("setup-venue").value.trim(),lake:$("setup-lake").value.trim(),peg:$("setup-peg").value.trim(),duration:Number($("setup-duration").value)*3600000,carpAverage:Number($("setup-carp").value)/16,silverAverage:Number($("setup-silver").value)/16,clarity:$("setup-clarity").value===""?null:Number($("setup-clarity").value)};
-    $("setup-dialog").close();updateDisplay();
+    const draft={type:$("setup-type").value,venue:$("setup-venue").value.trim(),lake:$("setup-lake").value.trim(),peg:$("setup-peg").value.trim(),duration:Number($("setup-duration").value)*3600000,carpAverage:Number($("setup-carp").value)/16,silverAverage:Number($("setup-silver").value)/16,clarity:$("setup-clarity").value===""?null:Number($("setup-clarity").value)};
+    if (savePreparedMatch(draft)) $("setup-dialog").close();
+    else alert("Setup not saved. Your previous preparation is retained. Please retry.");
 });
 $("cancel-setup").addEventListener("click",()=>$("setup-dialog").close());
 $("edit-setup").addEventListener("click",openSetup);
