@@ -51,7 +51,7 @@
 
             </div>
 
-            <button id="start-match" hidden style="display:none">Start Match</button><button id="edit-setup" aria-label="Edit prepared match">Pre-Match Details</button>
+            <button id="start-match" hidden style="display:none">Start Match</button><button id="edit-setup" hidden aria-label="Edit prepared match">Pre-Match Details</button>
 
         </section>
 
@@ -232,7 +232,7 @@
 <label>Carp average (oz)<input id="setup-carp" type="number" min="1" max="1600" required></label>
 <label>Silvers average (oz)<input id="setup-silver" type="number" min="1" max="1600" required></label>
 <label>Water clarity<select id="setup-clarity"><option value="">Not assessed</option><option value="1">1 — Coloured</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10 — Crystal clear</option></select></label>
-<p>Feature preview: preparation is not yet saved across restarts.</p>
+<p>Confirmed preparation is saved on this device. You can reopen it to edit the peg before starting.</p>
 <button type="submit">Confirm Setup</button><button type="button" id="cancel-setup">Cancel</button>
 </form></dialog>
 <dialog id="settings-dialog" style="background:#1c2935;color:white;border:1px solid #405363;border-radius:12px;width:90%;max-width:420px">
@@ -241,7 +241,7 @@
 <details><summary>Match Defaults &amp; Fish Weights</summary><p>Set session values in Pre-Match Setup. Persistent defaults planned.</p></details>
 <details><summary>Screen &amp; Controls</summary><p>Automatic return to top after match start: 2 seconds.</p></details>
 <details><summary>Keepnets, Baits &amp; Methods</summary><p>Future development.</p></details>
-<details><summary>Data &amp; Backup</summary><p>Existing CSV export controls remain on the main screen.</p></details>
+<details><summary>Data &amp; Backup</summary><p>Full JSON backup includes match history, current match, prepared match and stored settings. Keep a copy outside the app.</p><button id="create-backup" type="button">Create Full Backup</button><label for="restore-backup" style="display:block;margin-top:12px">Restore From Backup (JSON)</label><input id="restore-backup" type="file" accept=".json,application/json" style="max-width:100%;font-size:16px"><p id="backup-status" role="status">No backup generated in this session.</p><p>Restore adds missing records and stops on conflicts. Finish any active match first. CSV export remains on the main screen.</p></details>
 <button id="close-settings">Close</button></dialog>
 <style>#setup-form label{display:block;margin:12px 0}#setup-form input,#setup-form select{display:block;width:100%;box-sizing:border-box;min-height:44px;font-size:16px}#settings-dialog details{padding:12px 0}dialog::backdrop{background:#000b}</style>
 </main>
