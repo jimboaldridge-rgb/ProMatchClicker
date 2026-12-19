@@ -6,6 +6,7 @@ const APP_FILES = [
     "./style.css",
     "./database.js",
     "./app.js",
+    "./weather.js",
     "./manifest.json",
     "./icon-192.png",
     "./icon-512.png"
